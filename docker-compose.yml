@@ -206,29 +206,26 @@ services:
     domainname: ${DOMAINNAME}
     hostname: nextcloud
     environment:
-      - UID=1000
-      - GID=1000
-      - UPLOAD_MAX_SIZE=10G
-      - APC_SHM_SIZE=128M
-      - OPCACHE_MEM_SIZE=128
-      - REDIS_MAX_MEMORY=64mb
-      - CRON_PERIOD=15m
+      - PHP_UPLOAD_LIMIT=10G
+      - PHP_MEMORY_LIMIT=512M
       - TZ=CET
-      - ADMIN_USER=root
-      - ADMIN_PASSWORD=${NEXTCLOUD_PASSWORD}
-      - DB_TYPE=mysql
-      - DB_NAME=nextcloud
-      - DB_USER=nextcloud
-      - DB_PASSWORD=${NEXTCLOUD_DB_PASSWORD}
-      - DB_HOST=nextcloud-db
+      - NEXTCLOUD_ADMIN_USER=root
+      - NEXTCLOUD_ADMIN_PASSWORD=${NEXTCLOUD_PASSWORD}
+      - NEXTCLOUD_TRUSTED_DOMAINS=nextcloud.${DOMAINNAME}
+      - MYSQL_HOST=nextcloud-db
+      - MYSQL_DATABASE=nextcloud
+      - MYSQL_USER=nextcloud
+      - MYSQL_PASSWORD=${NEXTCLOUD_DB_PASSWORD}
+      - REDIS_HOST=nextcloud-redis
+      - OVERWRITEPROTOCOL=https
     depends_on:
       - nextcloud-db
       - nextcloud-redis
       - openldap
     volumes:
       - "${DATA_PATH}/nextcloud/data:/data"
-      - "${DATA_PATH}/nextcloud/config:/nextcloud/config"
-      - "${DATA_PATH}/nextcloud/apps:/nextcloud/apps2"
+      - "${DATA_PATH}/nextcloud/config:/var/www/html/config"
+      - "${DATA_PATH}/nextcloud/apps:/var/www/html/custom_apps"
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.nextcloud.entrypoints=websecure"
@@ -236,7 +233,17 @@ services:
       - "traefik.http.routers.nextcloud.tls=true"
       - "traefik.http.routers.nextcloud.tls.certresolver=certbot"
       - "traefik.http.routers.nextcloud.service=nextcloud"
-      - "traefik.http.services.nextcloud.loadbalancer.server.port=8888"
+      - "traefik.http.services.nextcloud.loadbalancer.server.port=80"
+
+  nextcloud-cron:
+    build: nextcloud
+    entrypoint: /cron.sh
+    depends_on:
+      - nextcloud
+    volumes:
+      - "${DATA_PATH}/nextcloud/data:/data"
+      - "${DATA_PATH}/nextcloud/config:/var/www/html/config"
+      - "${DATA_PATH}/nextcloud/apps:/var/www/html/custom_apps"
 
   ### vaultwarden ###
 
